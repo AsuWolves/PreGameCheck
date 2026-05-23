@@ -51,12 +51,18 @@ export default function AimTest({ onComplete }) {
   }, [onComplete, drawTarget])
 
   const handleStart = useCallback(() => {
-    setStarted(true)
     state.current.spawned = 0
     state.current.hits = 0
     state.current.done = false
-    spawnNext()
-  }, [spawnNext])
+    setStarted(true)
+  }, [])
+
+  useEffect(() => {
+    if (started) {
+      spawnNext()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started])
 
   const handleClick = useCallback((e) => {
     const s = state.current

@@ -6,7 +6,7 @@ const MAX_DELAY_MS = 4000
 const FLASH_COLOR = '#06b6d4'
 
 export default function ReactionTest({ onComplete }) {
-  const [bgColor, setBgColor] = useState('#0f172a')
+  const [isFlashing, setIsFlashing] = useState(false)
   const [message, setMessage] = useState('Click anywhere to start')
   const [trialNum, setTrialNum] = useState(0)
 
@@ -27,14 +27,14 @@ export default function ReactionTest({ onComplete }) {
 
   const startTrial = useCallback(() => {
     state.current.phase = 'waiting'
-    setBgColor('#0f172a')
+    setIsFlashing(false)
     setMessage('Wait for the flash...')
     const delay = MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS)
     state.current.timer = setTimeout(() => {
       requestAnimationFrame(() => {
         state.current.phase = 'flash'
         state.current.flashStart = performance.now()
-        setBgColor(FLASH_COLOR)
+        setIsFlashing(true)
         setMessage('')
       })
     }, delay)
@@ -79,9 +79,18 @@ export default function ReactionTest({ onComplete }) {
   return (
     <div
       className="test-fullscreen"
-      style={{ background: bgColor }}
+      style={{ background: '#0f172a', flexDirection: 'column', gap: 32 }}
       onClick={handleClick}
     >
+      <div style={{
+        width: '40vw',
+        height: '40vh',
+        minWidth: 200,
+        minHeight: 150,
+        background: isFlashing ? FLASH_COLOR : '#1e293b',
+        borderRadius: 16,
+        transition: isFlashing ? 'none' : 'background 0.15s',
+      }} />
       {message && (
         <div className="test-message">
           <p>{message}</p>
