@@ -7,7 +7,7 @@ DB_PATH = Path(__file__).parent / "pregamecheck.db"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
-    timestamp         DATETIME DEFAULT CURRENT_TIMESTAMP,
+    timestamp         DATETIME DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     reaction_ms       REAL,
     aim_accuracy      REAL,
     decision_ms       REAL,
@@ -68,13 +68,13 @@ def upsert_baseline(reaction_ms: float, aim_accuracy: float, decision_ms: float,
     with get_conn() as conn:
         conn.execute(
             """INSERT INTO baseline (id, reaction_ms, aim_accuracy, decision_ms, eligible_count, updated_at)
-               VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+               VALUES (1, ?, ?, ?, ?, (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')))
                ON CONFLICT(id) DO UPDATE SET
                    reaction_ms = excluded.reaction_ms,
                    aim_accuracy = excluded.aim_accuracy,
                    decision_ms = excluded.decision_ms,
                    eligible_count = excluded.eligible_count,
-                   updated_at = CURRENT_TIMESTAMP""",
+                   updated_at = (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))""",
             (reaction_ms, aim_accuracy, decision_ms, eligible_count),
         )
 
