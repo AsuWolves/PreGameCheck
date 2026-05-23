@@ -9,6 +9,7 @@ export default function ReactionTest({ onComplete }) {
   const [isFlashing, setIsFlashing] = useState(false)
   const [message, setMessage] = useState('Click anywhere to start')
   const [trialNum, setTrialNum] = useState(0)
+  const [trialTimes, setTrialTimes] = useState([])
 
   const state = useRef({
     phase: 'idle', // 'idle' | 'waiting' | 'flash'
@@ -28,7 +29,7 @@ export default function ReactionTest({ onComplete }) {
   const startTrial = useCallback(() => {
     state.current.phase = 'waiting'
     setIsFlashing(false)
-    setMessage('Wait for the flash...')
+    setMessage('Wait for the flash and click')
     const delay = MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS)
     state.current.timer = setTimeout(() => {
       requestAnimationFrame(() => {
@@ -62,7 +63,10 @@ export default function ReactionTest({ onComplete }) {
     }
     if (s.phase === 'flash') {
       const rt = performance.now() - s.flashStart
+      const rtMs = Math.round(rt)
       s.times = [...s.times, rt]
+      setTrialTimes(prev => [...prev, rtMs])
+      setIsFlashing(false)
       if (s.times.length >= TRIALS) {
         s.phase = 'done'
         finishReaction()
@@ -94,7 +98,15 @@ export default function ReactionTest({ onComplete }) {
       {message && (
         <div className="test-message">
           <p>{message}</p>
-          {trialNum > 0 && <p style={{ fontSize: 14, marginTop: 8, color: '#64748b' }}>Trial {trialNum} of {TRIALS}</p>}
+        </div>
+      )}
+      {trialTimes.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
+          {trialTimes.map((ms, i) => (
+            <div key={i} style={{ fontFamily: 'monospace', fontSize: 14, color: '#94a3b8' }}>
+              <span style={{ color: '#334155', marginRight: 8 }}>Attempt {i + 1}</span>{ms}ms
+            </div>
+          ))}
         </div>
       )}
     </div>
