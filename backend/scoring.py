@@ -4,6 +4,8 @@ CALIBRATION_MIN = 3
 
 def _delta(current, baseline):
     """(current - baseline) / baseline. Positive = higher than baseline."""
+    if baseline == 0:
+        return 0.0
     return (current - baseline) / baseline
 
 def _threshold_status(delta, yellow_threshold, red_threshold):
@@ -49,6 +51,8 @@ def score_session(payload, baseline: dict | None, eligible_count: int) -> dict:
         return {"verdict": "calibrating", "per_test": per_test, "baseline_eligible": True, "exclusion_reason": None}
 
     # Step 5: verdict mode
+    if baseline is None:
+        raise ValueError("baseline must not be None when eligible_count >= CALIBRATION_MIN")
     outlier = is_extreme_outlier(payload, baseline)
     baseline_eligible = not outlier
     exclusion_reason = "extreme_outlier" if outlier else None

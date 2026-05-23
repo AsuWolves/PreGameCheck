@@ -136,3 +136,14 @@ def test_reaction_delta_pct_is_positive_when_slower():
     result = score_session(make_payload(reaction_ms=215.0), BASELINE, 3)
     r = next(t for t in result["per_test"] if t["test"] == "reaction")
     assert r["delta_pct"] > 0  # slower = positive delta in response
+
+def test_transition_boundary_at_calibration_min():
+    # eligible_count == 3 triggers verdict mode (not calibrating)
+    result = score_session(make_payload(reaction_ms=191.0, aim_accuracy=0.891, decision_ms=312.0), BASELINE, 3)
+    assert result["verdict"] != "calibrating"
+    assert result["verdict"] in ("green", "yellow", "red")
+
+def test_score_session_raises_when_baseline_none_in_verdict_mode():
+    # If caller passes baseline=None with eligible_count >= 3, raises ValueError
+    with pytest.raises(ValueError):
+        score_session(make_payload(), None, 3)
