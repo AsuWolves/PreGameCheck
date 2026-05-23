@@ -1,6 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from models import SessionPayload
+from models import SessionPayload, SessionResponse
 from database import init_db, insert_session, get_baseline, upsert_baseline, get_sessions
 from scoring import score_session, ewma_update
 
@@ -17,12 +17,15 @@ app.add_middleware(
 def startup():
     init_db()
 
-@app.post("/api/sessions")
+@app.post("/api/sessions", response_model=SessionResponse)
 def create_session(payload: SessionPayload):
     baseline = get_baseline()
     eligible_count_before = baseline["eligible_count"] if baseline else 0
 
-    result = score_session(payload, baseline, eligible_count_before)
+    try:
+        result = score_session(payload, baseline, eligible_count_before)
+    except ValueError as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
     baseline_eligible = result["baseline_eligible"]
     eligible_count_after = eligible_count_before + (1 if baseline_eligible else 0)
