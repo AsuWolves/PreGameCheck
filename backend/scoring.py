@@ -1,6 +1,6 @@
 # backend/scoring.py
 ALPHA = 0.25
-CALIBRATION_MIN = 3
+CALIBRATION_MIN = 1
 
 def _delta(current, baseline):
     """(current - baseline) / baseline. Positive = higher than baseline."""
@@ -15,17 +15,6 @@ def _threshold_status(delta, yellow_threshold, red_threshold):
         return "yellow"
     return "green"
 
-def is_extreme_outlier(payload, baseline: dict | None) -> bool:
-    if baseline is None:
-        return False
-    if payload.reaction_ms > baseline["reaction_ms"] * 3:
-        return True
-    if payload.decision_ms > baseline["decision_ms"] * 3:
-        return True
-    aim_bl = baseline["aim_accuracy"]
-    if aim_bl > 0 and payload.aim_accuracy < aim_bl * 0.5:
-        return True
-    return False
 
 def ewma_update(baseline: dict, payload) -> dict:
     a = ALPHA
@@ -37,9 +26,8 @@ def ewma_update(baseline: dict, payload) -> dict:
 
 def score_session(payload, baseline: dict | None, eligible_count: int) -> dict:
     # Step 2: invalid early exit
-    if payload.interrupted or payload.focus_lost:
-        reason = "interrupted" if payload.interrupted else "focus_lost"
-        return {"verdict": "invalid", "per_test": [], "baseline_eligible": False, "exclusion_reason": reason}
+    if payload.interrupted:
+        return {"verdict": "invalid", "per_test": [], "baseline_eligible": False, "exclusion_reason": "interrupted"}
 
     # Step 4: calibrating
     if eligible_count < CALIBRATION_MIN:
@@ -53,32 +41,27 @@ def score_session(payload, baseline: dict | None, eligible_count: int) -> dict:
     # Step 5: verdict mode
     if baseline is None:
         raise ValueError("baseline must not be None when eligible_count >= CALIBRATION_MIN")
-    outlier = is_extreme_outlier(payload, baseline)
-    baseline_eligible = not outlier
-    exclusion_reason = "extreme_outlier" if outlier else None
+    baseline_eligible = True
+    exclusion_reason = None
 
     # Reaction: higher ms = worse → positive delta = worse
     r_delta = _delta(payload.reaction_ms, baseline["reaction_ms"])
     r_status = _threshold_status(r_delta, 0.15, 0.30)
 
-    # Aim: lower accuracy = worse → negate delta for threshold check
-    a_delta = _delta(payload.aim_accuracy, baseline["aim_accuracy"])  # negative when worse
-    a_status = _threshold_status(-a_delta, 0.10, 0.20)
+    # Aim: higher avg_ms = slower = worse → positive delta = worse (same as reaction/decision)
+    a_delta = _delta(payload.aim_accuracy, baseline["aim_accuracy"])
+    a_status = _threshold_status(a_delta, 0.15, 0.30)
 
     # Decision: higher ms = worse → positive delta = worse
     d_delta = _delta(payload.decision_ms, baseline["decision_ms"])
     d_status = _threshold_status(d_delta, 0.15, 0.30)
-    # Accuracy cap
-    if payload.decision_accuracy < 0.6:
-        d_status = "red"
-    elif payload.decision_accuracy < 0.8 and d_status == "green":
-        d_status = "yellow"
 
-    # Weakest-link
-    statuses = [r_status, a_status, d_status]
-    if "red" in statuses:
+    # Point-based verdict: green=0, yellow=1, red=2
+    POINTS = {"green": 0, "yellow": 1, "red": 2}
+    total = POINTS[r_status] + POINTS[a_status] + POINTS[d_status]
+    if total >= 4:
         overall = "red"
-    elif "yellow" in statuses:
+    elif total >= 2:
         overall = "yellow"
     else:
         overall = "green"

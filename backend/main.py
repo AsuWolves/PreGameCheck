@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from models import SessionPayload, SessionResponse
 from database import init_db, insert_session, get_baseline, upsert_baseline, get_sessions
-from scoring import score_session, ewma_update
+from scoring import score_session, ewma_update, CALIBRATION_MIN
 
 app = FastAPI()
 
@@ -29,8 +29,8 @@ def create_session(payload: SessionPayload):
 
     baseline_eligible = result["baseline_eligible"]
     eligible_count_after = eligible_count_before + (1 if baseline_eligible else 0)
-    sessions_until_verdict = max(0, 3 - eligible_count_after)
-    calibrating = eligible_count_after < 3
+    sessions_until_verdict = max(0, CALIBRATION_MIN - eligible_count_after)
+    calibrating = eligible_count_after < CALIBRATION_MIN
     suspicious = payload.false_start_count >= 2
 
     session_data = {
@@ -76,13 +76,13 @@ def read_baseline():
     baseline = get_baseline()
     if baseline is None:
         return {"reaction_ms": None, "aim_accuracy": None, "decision_ms": None,
-                "eligible_count": 0, "calibrating": True, "sessions_until_verdict": 3}
+                "eligible_count": 0, "calibrating": True, "sessions_until_verdict": CALIBRATION_MIN}
     count = baseline["eligible_count"]
     return {
         "reaction_ms": baseline["reaction_ms"],
         "aim_accuracy": baseline["aim_accuracy"],
         "decision_ms": baseline["decision_ms"],
         "eligible_count": count,
-        "calibrating": count < 3,
-        "sessions_until_verdict": max(0, 3 - count),
+        "calibrating": count < CALIBRATION_MIN,
+        "sessions_until_verdict": max(0, CALIBRATION_MIN - count),
     }

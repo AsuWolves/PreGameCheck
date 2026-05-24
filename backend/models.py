@@ -2,9 +2,9 @@ from pydantic import BaseModel, Field
 
 class SessionPayload(BaseModel):
     reaction_ms: float = Field(gt=0)
-    aim_accuracy: float = Field(ge=0.0, le=1.0)
+    aim_accuracy: float = Field(gt=0)  # avg ms per target
     decision_ms: float = Field(gt=0)
-    decision_accuracy: float = Field(ge=0.0, le=1.0)
+    decision_accuracy: float = Field(default=1.0, ge=0.0, le=1.0)
     false_start_count: int = Field(ge=0)
     interrupted: bool
     focus_lost: bool

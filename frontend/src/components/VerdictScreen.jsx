@@ -8,13 +8,12 @@ const VERDICT_CONFIG = {
 
 const VERDICT_COLORS = { green: '#22c55e', yellow: '#eab308', red: '#ef4444', calibrating: '#94a3b8', invalid: '#94a3b8' }
 
-const TEST_LABELS = { reaction: 'Reaction Time', aim: 'Aim Accuracy', decision: 'Decision Speed' }
+const TEST_LABELS = { reaction: 'Reaction Time', aim: 'Aim Speed', decision: 'Decision Speed' }
 
 const STATUS_ICON = { green: '✅', yellow: '⚠️', red: '🔴', calibrating: '—' }
 
 function formatScore(test, score) {
   if (score == null) return '—'
-  if (test === 'aim') return `${Math.round(score * 100)}%`
   return `${Math.round(score)}ms`
 }
 
@@ -50,30 +49,42 @@ export default function VerdictScreen({ data, onRestart }) {
 
   return (
     <div style={{ textAlign: 'center', padding: '48px 24px' }}>
-      <div style={{ fontSize: 48, fontWeight: 900, color, letterSpacing: 2, marginBottom: 8 }}>
+      <div style={{ fontSize: 56, fontWeight: 900, color, letterSpacing: 3, marginBottom: 10 }}>
         {config.title}
       </div>
-      <p style={{ color: '#94a3b8', fontSize: 16, marginBottom: 40 }}>
+      <p style={{ color: '#94a3b8', fontSize: 18, marginBottom: 44 }}>
         {verdict === 'calibrating' ? dynamicSubtitle : (worstTest ? dynamicSubtitle : subtitle)}
       </p>
 
       {data.per_test && data.per_test.length > 0 && (
-        <div style={{ marginBottom: 40, maxWidth: 480, margin: '0 auto 40px' }}>
+        <div style={{ maxWidth: 480, margin: '0 auto 40px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 96px 96px 80px 28px', columnGap: 12, padding: '0 16px 6px', color: '#94a3b8', fontSize: 16 }}>
+            <span />
+            <span style={{ textAlign: 'right' }}>Score</span>
+            <span style={{ textAlign: 'right' }}>Baseline</span>
+            <span style={{ textAlign: 'right' }}>Delta</span>
+            <span />
+          </div>
           {data.per_test.map(t => (
             <div key={t.test} style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              display: 'grid', gridTemplateColumns: '1fr 96px 96px 80px 28px',
+              columnGap: 12,
+              alignItems: 'center',
               padding: '12px 16px', background: '#1e293b', borderRadius: 8, marginBottom: 8,
             }}>
-              <span style={{ color: '#94a3b8', fontSize: 14, width: 140, textAlign: 'left' }}>
+              <span style={{ color: '#94a3b8', fontSize: 16 }}>
                 {TEST_LABELS[t.test]}
               </span>
-              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 16, width: 80, textAlign: 'right' }}>
+              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 18, textAlign: 'right' }}>
                 {formatScore(t.test, t.score)}
               </span>
-              <span style={{ fontFamily: 'monospace', fontSize: 13, color: '#64748b', width: 72, textAlign: 'right' }}>
-                {verdict !== 'calibrating' ? formatDelta(t.test, t.delta_pct) : 'baseline: —'}
+              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 18, textAlign: 'right' }}>
+                {t.baseline != null ? formatScore(t.test, t.baseline) : '—'}
               </span>
-              <span style={{ width: 28, textAlign: 'right' }}>
+              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 18, textAlign: 'right' }}>
+                {verdict !== 'calibrating' ? formatDelta(t.test, t.delta_pct) : ''}
+              </span>
+              <span style={{ textAlign: 'right', fontSize: 16 }}>
                 {STATUS_ICON[t.status] ?? ''}
               </span>
             </div>
@@ -92,7 +103,7 @@ export default function VerdictScreen({ data, onRestart }) {
       </button>
 
       {data.eligible_count !== undefined && (
-        <p style={{ color: '#334155', fontSize: 12, marginTop: 24 }}>
+        <p style={{ color: '#94a3b8', fontSize: 16, fontWeight: 600, marginTop: 24 }}>
           {data.eligible_count} eligible session{data.eligible_count !== 1 ? 's' : ''} recorded
         </p>
       )}

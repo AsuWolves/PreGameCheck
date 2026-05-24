@@ -3,12 +3,15 @@ import { fetchSessions } from '../api'
 
 function fmt(test, value) {
   if (value == null) return '—'
-  if (test === 'aim') return `${Math.round(value * 100)}%`
   return `${Math.round(value)}ms`
 }
 
 function fmtDate(iso) {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const utc = iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z'
+  return new Date(utc).toLocaleString('en-US', {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    timeZone: 'America/New_York',
+  })
 }
 
 export default function History() {
@@ -19,7 +22,12 @@ export default function History() {
     fetchSessions().then(setSessions).catch(() => setError('Failed to load history.'))
   }, [])
 
-  if (error) return <p style={{ color: '#ef4444' }}>{error}</p>
+  if (error) return (
+    <div style={{ textAlign: 'center', padding: 48 }}>
+      <p style={{ color: '#94a3b8', fontSize: 18, fontWeight: 600 }}>No history yet</p>
+      <p style={{ color: '#94a3b8', fontSize: 18, fontWeight: 600, marginTop: 8 }}>Complete your first PreGameCheck session to see your results here.</p>
+    </div>
+  )
   if (!sessions) return <p style={{ color: '#94a3b8' }}>Loading...</p>
   if (sessions.length === 0) return (
     <div style={{ textAlign: 'center', padding: 48 }}>
@@ -54,7 +62,7 @@ export default function History() {
                     ? <span style={{ color: '#22c55e' }}>✓ counted</span>
                     : <span style={{ color: '#64748b' }}>{s.exclusion_reason ?? 'excluded'}</span>}
                 </td>
-                <td style={{ padding: '10px 12px', color: '#64748b', fontSize: 12 }}>
+                <td style={{ padding: '10px 12px', color: '#64748b' }}>
                   {s.suspicious ? `⚠ ${s.false_start_count} false starts` : ''}
                 </td>
               </tr>

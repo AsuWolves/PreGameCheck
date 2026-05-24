@@ -3,7 +3,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 const TRIALS = 5
 const MIN_DELAY_MS = 1500
 const MAX_DELAY_MS = 4000
-const FLASH_COLOR = '#06b6d4'
+const FLASH_COLOR = '#22d3ee'
 const DIM_COLOR = '#1e293b'
 
 export default function ReactionTest({ onComplete }) {
@@ -38,7 +38,6 @@ export default function ReactionTest({ onComplete }) {
         if (flashBoxRef.current) flashBoxRef.current.style.background = FLASH_COLOR
         state.current.phase = 'flash'
         state.current.flashStart = performance.now()
-        setMessage('')
       })
     }, delay)
   }, [])
@@ -56,10 +55,7 @@ export default function ReactionTest({ onComplete }) {
     if (s.phase === 'waiting') {
       clearTimeout(s.timer)
       s.falseStarts += 1
-      const msg = s.falseStarts >= 2
-        ? `False start ×${s.falseStarts} — wait for the flash!`
-        : 'False start — wait for the flash!'
-      setMessage(msg)
+      setMessage('False start — wait for the flash!')
       s.phase = 'idle'
       setTimeout(startTrial, 1200)
       return
@@ -71,7 +67,8 @@ export default function ReactionTest({ onComplete }) {
       setTrialTimes(prev => [...prev, Math.round(rt)])
       if (s.times.length >= TRIALS) {
         s.phase = 'done'
-        finishReaction()
+        setMessage('Done!')
+        setTimeout(finishReaction, 1200)
       } else {
         const next = s.times.length + 1
         setMessage(`Trial ${next} of ${TRIALS} — get ready`)
@@ -85,15 +82,14 @@ export default function ReactionTest({ onComplete }) {
     <div
       className="test-fullscreen"
       style={{ background: '#0f172a', flexDirection: 'column', gap: 32 }}
-      onClick={handleClick}
+      onMouseDown={handleClick}
     >
       <div
         ref={flashBoxRef}
         style={{
-          width: '40vw',
-          height: '40vh',
+          width: 'min(80vw, 720px)',
+          aspectRatio: '3 / 2',
           minWidth: 200,
-          minHeight: 150,
           background: DIM_COLOR,
           borderRadius: 16,
         }}
@@ -101,10 +97,10 @@ export default function ReactionTest({ onComplete }) {
 
       {!hasStarted ? (
         <div style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 18, color: '#94a3b8', marginBottom: 8 }}>
+          <p style={{ fontSize: 26, color: '#94a3b8', marginBottom: 10 }}>
             When the box flashes cyan, click as fast as you can.
           </p>
-          <p style={{ fontSize: 15, color: '#475569' }}>Click anywhere to start.</p>
+          <p style={{ fontSize: 22, color: '#94a3b8' }}>Click anywhere to start.</p>
         </div>
       ) : message ? (
         <div className="test-message"><p>{message}</p></div>
@@ -114,7 +110,7 @@ export default function ReactionTest({ onComplete }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
           {trialTimes.map((ms, i) => (
             <div key={i} style={{ fontFamily: 'monospace', fontSize: 20, color: '#94a3b8' }}>
-              <span style={{ color: '#475569', marginRight: 10 }}>Attempt {i + 1}</span>
+              <span style={{ color: '#475569', marginRight: 10 }}>Trial {i + 1}</span>
               <span style={{ color: '#e2e8f0', fontWeight: 700 }}>{ms}ms</span>
             </div>
           ))}

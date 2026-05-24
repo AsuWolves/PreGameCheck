@@ -5,7 +5,7 @@ import DecisionTest from './DecisionTest'
 import VerdictScreen from './VerdictScreen'
 import { submitSession, fetchSessions } from '../api'
 
-export default function SessionWizard() {
+export default function SessionWizard({ onSessionStart, onSessionEnd }) {
   const [step, setStep] = useState(0)
   const [scores, setScores] = useState({})
   const [verdictData, setVerdictData] = useState(null)
@@ -34,7 +34,7 @@ export default function SessionWizard() {
         const valid = sessions.filter(s => s.verdict !== 'invalid' && s.reaction_ms != null)
         setBestScores({
           reaction_ms: valid.length ? Math.min(...valid.map(s => s.reaction_ms)) : null,
-          aim_accuracy: valid.length ? Math.max(...valid.map(s => s.aim_accuracy)) : null,
+          aim_accuracy: valid.length ? Math.min(...valid.map(s => s.aim_accuracy)) : null,
           decision_ms: valid.length ? Math.min(...valid.map(s => s.decision_ms)) : null,
         })
       })
@@ -59,6 +59,7 @@ export default function SessionWizard() {
       })
       setVerdictData(result)
       setStep(4)
+      onSessionEnd?.()
     } catch (err) {
       setError('Failed to submit session. Is the backend running?')
     } finally {
@@ -75,31 +76,32 @@ export default function SessionWizard() {
     startTimeRef.current = performance.now()
     setShowHome(true)
     setBestScores(null)
-  }, [])
+    onSessionEnd?.()
+  }, [onSessionEnd])
 
   if (showHome) {
     const tests = [
       { name: 'Reaction Time', key: 'reaction_ms', fmt: v => `${Math.round(v)}ms` },
-      { name: 'Aim Accuracy', key: 'aim_accuracy', fmt: v => `${Math.round(v * 100)}%` },
+      { name: 'Aim Speed', key: 'aim_accuracy', fmt: v => `${Math.round(v)}ms` },
       { name: 'Decision Speed', key: 'decision_ms', fmt: v => `${Math.round(v)}ms` },
     ]
     return (
       <div style={{ textAlign: 'center', padding: '48px 24px' }}>
-        <h1 style={{ fontSize: 48, fontWeight: 900, color: '#06b6d4', letterSpacing: 2, marginBottom: 8 }}>
+        <h1 style={{ fontSize: 56, fontWeight: 900, color: '#22d3ee', letterSpacing: 3, marginBottom: 10 }}>
           PREGAME CHECK
         </h1>
-        <p style={{ color: '#94a3b8', marginBottom: 48 }}>Check your readiness before queuing ranked</p>
+        <p style={{ color: '#94a3b8', fontSize: 18, marginBottom: 52 }}>Check your readiness before queuing ranked</p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, maxWidth: 600, margin: '0 auto 48px' }}>
           {tests.map(t => (
             <div key={t.key} style={{ background: '#1e293b', borderRadius: 12, padding: '20px 16px' }}>
-              <div style={{ color: '#94a3b8', fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+              <div style={{ color: '#94a3b8', fontSize: 13, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
                 {t.name}
               </div>
-              <div style={{ fontSize: 28, fontWeight: 700, color: '#e2e8f0', fontFamily: 'monospace' }}>
+              <div style={{ fontSize: 32, fontWeight: 800, color: '#f1f5f9', fontFamily: 'monospace' }}>
                 {bestScores && bestScores[t.key] != null ? t.fmt(bestScores[t.key]) : '—'}
               </div>
-              <div style={{ color: '#334155', fontSize: 11, marginTop: 4 }}>
+              <div style={{ color: '#94a3b8', fontSize: 13, textTransform: 'uppercase', letterSpacing: 1, marginTop: 6 }}>
                 {bestScores == null ? 'loading...' : bestScores[t.key] != null ? 'personal best' : 'no data yet'}
               </div>
             </div>
@@ -108,8 +110,8 @@ export default function SessionWizard() {
 
         <button
           className="btn btn-primary"
-          style={{ fontSize: 18, padding: '14px 48px' }}
-          onClick={() => { startTimeRef.current = performance.now(); setShowHome(false) }}
+          style={{ fontSize: 20, padding: '16px 56px' }}
+          onClick={() => { startTimeRef.current = performance.now(); setShowHome(false); onSessionStart?.() }}
         >
           Start Session
         </button>
@@ -125,14 +127,15 @@ export default function SessionWizard() {
     return (
       <div className="test-center" style={{ minHeight: '60vh' }}>
         <h2 style={{ fontSize: 28, fontWeight: 700 }}>All tests complete</h2>
-        <p style={{ color: '#94a3b8' }}>Did anything interrupt this session?</p>
+        <p style={{ color: '#94a3b8', fontSize: 16, marginTop: 4 }}>Should this session count toward your baseline?</p>
+        <p style={{ color: '#94a3b8', fontSize: 16 }}>Only clean sessions update your baseline.</p>
         {error && <p style={{ color: '#ef4444' }}>{error}</p>}
         <div style={{ display: 'flex', gap: 16 }}>
           <button className="btn btn-green" onClick={() => handleSubmit(false)} disabled={loading}>
-            {loading ? 'Submitting...' : 'No, count it'}
+            {loading ? 'Submitting...' : 'Yes, keep it'}
           </button>
           <button className="btn btn-ghost" onClick={() => handleSubmit(true)} disabled={loading}>
-            Yes, mark interrupted
+            No, it was interrupted
           </button>
         </div>
       </div>

@@ -33,19 +33,26 @@ Single-user local app. No auth.
 - `models.py` — Pydantic v2 schemas. `SessionPayload` validates incoming data; `SessionResponse` is wired as `response_model` on the POST route.
 
 **Scoring pipeline (in order):**
-1. `interrupted` or `focus_lost` → return `invalid`, skip everything
-2. `eligible_count < 3` → return `calibrating`, update baseline
-3. Otherwise: compute deltas, check outlier, run thresholds, apply decision accuracy cap, weakest-link verdict
+1. `interrupted` → return `invalid`, skip everything
+2. `eligible_count < CALIBRATION_MIN` (currently 1) → return `calibrating`, update baseline
+3. Otherwise: compute deltas, run thresholds, point-based verdict
+
+**Verdict thresholds (per test):**
+- Green = 0 pts: < 15% off baseline
+- Yellow = 1 pt: 15–29% off baseline
+- Red = 2 pts: ≥ 30% off baseline
+- Overall: 0–1 pts → green, 2–3 pts → yellow, 4+ pts → red
 
 **Baseline:**
 - Single row in `baseline` table enforced by `CHECK (id = 1)`.
-- EWMA α=0.25. First eligible session bootstraps directly (no EWMA). Updates skipped for `interrupted`, `focus_lost`, and `extreme_outlier` sessions — but outlier sessions still produce a verdict.
+- EWMA α=0.25. First eligible session bootstraps directly (no EWMA). Updates skipped only for `interrupted` sessions.
 - `eligible_count` lives in the baseline row, not counted from the sessions table.
+- `CALIBRATION_MIN` in `scoring.py` is imported by `main.py` — change it in one place only.
 
 **Delta sign conventions (important for scoring.py changes):**
 - Reaction/Decision: positive delta = slower = worse → thresholds applied directly
-- Aim: negative delta = lower accuracy = worse → threshold applied to `-delta`
-- `delta_pct` stored in `per_test` always uses raw `(current - baseline) / baseline`, so aim delta is negative when performance drops
+- Aim: stored as avg ms per target (higher = slower = worse) → same direction as reaction/decision
+- `delta_pct` in `per_test` uses raw `(current - baseline) / baseline`
 
 **Frontend layout:**
 - `SessionWizard.jsx` is the top-level state machine for a session. Steps: home screen → ReactionTest → AimTest → DecisionTest → confirmation → VerdictScreen.
